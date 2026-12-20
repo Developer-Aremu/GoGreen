@@ -98,15 +98,19 @@ async function listProducts(req, res) {
   let tsRankSelect = '';
   let tsOrderBy = null;
   if (q && q.trim()) {
+    // A query that equals a configured alias also matches that category's listings.
+    const aliasMatch = (n) => `p.category IN (SELECT category_slug FROM category_aliases WHERE LOWER(alias) = LOWER($${n}))`;
     if (db.isPostgres) {
-      conditions.push(`p.search_vector @@ plainto_tsquery('english', $${params.length + 1})`);
-      params.push(q.trim());
-      tsRankSelect = `, ts_rank(p.search_vector, plainto_tsquery('english', $${params.length})) as _ts_rank`;
+      const tsParam = params.length + 1;
+      conditions.push(`(p.search_vector @@ plainto_tsquery('english', $${tsParam}) OR ${aliasMatch(tsParam + 1)})`);
+      params.push(q.trim(), q.trim());
+      tsRankSelect = `, ts_rank(p.search_vector, plainto_tsquery('english', $${tsParam})) as _ts_rank`;
       tsOrderBy = '_ts_rank DESC';
     } else {
       const likeQ = `%${q.trim()}%`;
-      conditions.push(`(p.name LIKE $${params.length + 1} OR p.description LIKE $${params.length + 2})`);
-      params.push(likeQ, likeQ);
+      const base = params.length;
+      conditions.push(`(p.name LIKE $${base + 1} OR p.description LIKE $${base + 2} OR ${aliasMatch(base + 3)})`);
+      params.push(likeQ, likeQ, q.trim());
     }
   }
 
