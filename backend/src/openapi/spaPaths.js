@@ -107,6 +107,7 @@ const SPA_ENDPOINTS = [
   ['get', '/orders', 'getOrders'],
   ['post', '/orders', 'placeOrder'],
   ['get', '/orders/fee-preview', 'getFeePreview'],
+  ['get', '/orders/quote', 'getOrderQuote'],
   ['get', '/orders/sales', 'getSales'],
   ['get', '/orders/{id}/status', 'getOrderStatus'],
   ['get', '/orders/{orderId}/payment-link', 'getOrderPaymentLink'],

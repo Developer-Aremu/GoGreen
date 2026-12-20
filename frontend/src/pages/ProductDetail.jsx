@@ -48,6 +48,7 @@ import { usePaymentLink } from '../hooks/usePaymentLink';
 import { addRecentlyViewed } from '../utils/recentlyViewed';
 import { useNetwork } from '../context/NetworkContext';
 import RegionNotice from '../components/RegionNotice';
+import OrderQuote from '../components/OrderQuote';
 
 const s = {
   page: { maxWidth: 640, margin: "40px auto", padding: 16 },
@@ -138,6 +139,8 @@ export default function ProductDetail() {
    const { usd } = useXlmRate();
   const [addresses, setAddresses] = useState([]);
   const [regionStatus, setRegionStatus] = useState(null);
+  const [quote, setQuote] = useState(null);
+  const [quoteKey, setQuoteKey] = useState(0);
   const [selectedAddressId, setSelectedAddressId] = useState(null);
   const [isOutOfDeliveryZone, setIsOutOfDeliveryZone] = useState(false);
   const [useEscrow, setUseEscrow] = useState(false);
@@ -668,6 +671,7 @@ export default function ProductDetail() {
       source_asset: sourceAsset ? { code: sourceAsset.asset_code, issuer: sourceAsset.asset_issuer } : undefined,
       weight: product.pricing_type === 'weight' ? parseFloat(weight) : undefined,
       custom_price: (product.pricing_model === 'pwyw' || product.pricing_model === 'donation') ? parseFloat(customPrice) : undefined,
+      expected_total: quote ? quote.total : undefined,
     };
     const idempotencyKey = buyAttempt.keyFor(orderBody);
     setLoading(true);
@@ -681,6 +685,7 @@ export default function ProductDetail() {
       const msg = getStellarErrorMessage(e) || getErrorMessage(e);
       setError(msg);
       showToast(msg, 'error');
+      if (e?.code === 'quote_changed') setQuoteKey((k) => k + 1); // show the new total for confirmation
     } finally {
       setLoading(false);
     }
@@ -1568,6 +1573,18 @@ export default function ProductDetail() {
                 <input type="checkbox" checked={useEscrow} onChange={e => setUseEscrow(e.target.checked)} />
                 {t('productDetail.useEscrow')}
               </label>
+            )}
+            {user?.role === 'buyer' && product.pricing_type !== 'weight' && (
+              <OrderQuote
+                refreshKey={quoteKey}
+                onQuote={setQuote}
+                params={{
+                  product_id: product.id,
+                  quantity: qty,
+                  ...(couponResult ? { coupon_code: couponCode.trim() } : {}),
+                  ...((product.pricing_model === 'pwyw' || product.pricing_model === 'donation') && customPrice ? { custom_price: customPrice } : {}),
+                }}
+              />
             )}
             <button style={{ ...s.btn, position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10 }}
               onClick={handleBuy}
