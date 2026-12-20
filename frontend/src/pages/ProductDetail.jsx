@@ -640,7 +640,9 @@ export default function ProductDetail() {
   async function handleBuy() {
     if (!user) return navigate('/login');
     if (user.role === 'farmer') return setError(t('productDetail.farmersCannotOrder'));
-    if (addresses.length > 0 && !selectedAddressId) return setError(t('productDetail.selectAddress'));
+    if (addresses.length === 0) return setError('Add a delivery address before checkout (Manage addresses).');
+    if (!selectedAddressId) return setError(t('productDetail.selectAddress'));
+    if (!addresses.some(a => a.id === selectedAddressId)) return setError('Your selected address is no longer available. Choose another or add a new one.');
     if (product.pricing_type === 'weight') {
       const w = parseFloat(weight);
       if (!weight || isNaN(w) || w <= 0) return setError('Please enter a valid weight');
@@ -1320,6 +1322,12 @@ export default function ProductDetail() {
                 </option>
               ))}
             </select>
+            {addresses.length === 0 && (
+              <div role="alert" style={{ fontSize: 13, color: '#c0392b', marginBottom: 6 }}>You have no saved address. Add one to check out.</div>
+            )}
+            {addresses.find(a => a.id === selectedAddressId)?.is_default && (
+              <div style={{ fontSize: 12, color: '#666', marginBottom: 6 }}>Using your default address. Review it or choose another before paying.</div>
+            )}
             <button style={{ background: 'none', border: 'none', color: '#2d6a4f', cursor: 'pointer', fontSize: 13, padding: 0 }}
               type="button"
               onClick={() => navigate('/addresses')}>
