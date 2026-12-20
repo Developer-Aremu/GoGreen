@@ -1250,6 +1250,11 @@ export default function Marketplace() {
                   {p.available_until ? ` Until ${new Date(p.available_until).toLocaleDateString()}` : ''}
                 </div>
               )}
+              {p.allowed_regions && p.allowed_regions !== '[]' && (
+                <div style={{ ...s.badge, background: '#e0f2fe', color: '#075985' }} title="Only available in some regions">
+                  🌍 Region-restricted
+                </div>
+              )}
               <div style={s.name}>{p.name}</div>
               <div style={s.desc}>{p.description || "Fresh from the farm"}</div>
               {p.flash_sale_price &&

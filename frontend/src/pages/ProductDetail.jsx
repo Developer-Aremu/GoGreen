@@ -47,6 +47,7 @@ import { useReviewForm } from '../hooks/useReviewForm';
 import { usePaymentLink } from '../hooks/usePaymentLink';
 import { addRecentlyViewed } from '../utils/recentlyViewed';
 import { useNetwork } from '../context/NetworkContext';
+import RegionNotice from '../components/RegionNotice';
 
 const s = {
   page: { maxWidth: 640, margin: "40px auto", padding: 16 },
@@ -136,6 +137,7 @@ export default function ProductDetail() {
    const [error, setError] = useState('');
    const { usd } = useXlmRate();
   const [addresses, setAddresses] = useState([]);
+  const [regionStatus, setRegionStatus] = useState(null);
   const [selectedAddressId, setSelectedAddressId] = useState(null);
   const [isOutOfDeliveryZone, setIsOutOfDeliveryZone] = useState(false);
   const [useEscrow, setUseEscrow] = useState(false);
@@ -1306,6 +1308,8 @@ export default function ProductDetail() {
           </div>
         )}
 
+        <RegionNotice productId={product.id} onStatus={setRegionStatus} />
+
         {user?.role === 'buyer' && (
           <div style={{ marginBottom: 20 }}>
             <label style={s.label}>{t('productDetail.deliveryAddress')}</label>
@@ -1559,7 +1563,7 @@ export default function ProductDetail() {
             )}
             <button style={{ ...s.btn, position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10 }}
               onClick={handleBuy}
-              disabled={loading || qty < 1 || (calendar.length > 0 && selectedWeek && !calendar.find(w => w.week_start === selectedWeek)?.available)}
+              disabled={loading || qty < 1 || regionStatus === 'not_available' || (calendar.length > 0 && selectedWeek && !calendar.find(w => w.week_start === selectedWeek)?.available)}
               aria-disabled={loading || qty < 1}
               aria-busy={loading}
               data-testid="buy-now-btn">

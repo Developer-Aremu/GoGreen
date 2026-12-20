@@ -8,6 +8,7 @@ const validate = require('../middleware/validate');
 const upload = require('../middleware/upload');
 const { err } = require('../middleware/error');
 const { sanitizeText } = require('../utils/sanitize');
+const { checkGeoFence } = require('../utils/geocheck');
 const { rewriteImageUrl } = require('../utils/cdn');
 const { sendBackInStockEmail } = require('../utils/mailer');
 const AutomaticOrderProcessor = require('../services/AutomaticOrderProcessor');
@@ -903,6 +904,25 @@ router.get('/:id/stock-stream', async (req, res) => {
  *           application/json:
  *             schema: { $ref: '#/components/schemas/Error' }
  */
+// GET /api/products/:id/region-availability — can this viewer order the listing?
+// Returns only a status and the farmer's published region codes. The order
+// service stays the final authority and still enforces the restriction.
+router.get('/:id/region-availability', optionalAuth, async (req, res) => {
+  const { rows } = await db.query('SELECT id, allowed_regions FROM products WHERE id = $1', [req.params.id]);
+  if (!rows[0]) return err(res, 404, 'Product not found', 'not_found');
+  let regions = [];
+  try { regions = rows[0].allowed_regions ? JSON.parse(rows[0].allowed_regions) : []; } catch { regions = []; }
+  if (!Array.isArray(regions) || regions.length === 0) {
+    return res.json({ success: true, data: { restricted: false, status: 'unrestricted', regions: [] } });
+  }
+  let buyer = null;
+  if (req.user) buyer = (await db.query('SELECT * FROM users WHERE id = $1', [req.user.id])).rows[0] || null;
+  const { allowed, country } = await checkGeoFence(rows[0], buyer, req.ip || req.socket?.remoteAddress || '');
+  // checkGeoFence fails open when the buyer's country is unknown.
+  const status = country ? (allowed ? 'available' : 'not_available') : 'unknown';
+  res.json({ success: true, data: { restricted: true, status, regions } });
+});
+
 // GET /api/products/:id/batches — public traceability endpoint
 router.get('/:id/batches', async (req, res) => {
   const productId = parseInt(req.params.id, 10);
