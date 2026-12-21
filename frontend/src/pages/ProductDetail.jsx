@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useCallback, useRef, lazy, Suspense } from 'react';
+import { trackView } from '../utils/listingEvents';
 import { useParams, useNavigate } from 'react-router-dom';
 import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
@@ -49,6 +50,8 @@ import { addRecentlyViewed } from '../utils/recentlyViewed';
 import { useNetwork } from '../context/NetworkContext';
 import RegionNotice from '../components/RegionNotice';
 import OrderQuote from '../components/OrderQuote';
+import { availabilityState, availabilityBadge, canOrderNow } from '../utils/availability';
+import BatchTrace from '../components/BatchTrace';
 
 const s = {
   page: { maxWidth: 640, margin: "40px auto", padding: 16 },
@@ -128,6 +131,9 @@ export default function ProductDetail() {
   const { isFavorited, toggleFavorite } = useFavorites();
   const navigate = useNavigate();
   const [product, setProduct] = useState(null);
+  // Anonymous view count for the farmer's performance report.
+  const viewedId = product?.id;
+  useEffect(() => { if (viewedId) trackView(viewedId); }, [viewedId]);
   const [productNotFound, setProductNotFound] = useState(false);
   const [productLoading, setProductLoading] = useState(true);
   const [reviews, setReviews] = useState([]);
@@ -1258,13 +1264,33 @@ export default function ProductDetail() {
             Best before: {new Date(product.best_before).toLocaleDateString()}
           </div>
         )}
-        {(product.available_from || product.available_until) && (
-          <div style={{ fontSize: 13, color: '#2d6a4f', background: '#f0faf4', border: '1px solid #b7e4c7', borderRadius: 6, padding: '6px 10px', marginBottom: 12, display: 'inline-block' }}>
-            🗓 Availability window:
-            {product.available_from ? ` from ${new Date(product.available_from).toLocaleString()}` : ''}
-            {product.available_until ? ` until ${new Date(product.available_until).toLocaleString()}` : ''}
-          </div>
-        )}
+        {(product.available_from || product.available_until) && (() => {
+          const badge = availabilityBadge(product);
+          return (
+            <div
+              data-testid={`availability-${badge.state}`}
+              style={{ ...badge.style, fontSize: 13, borderRadius: 6, padding: '6px 10px', marginBottom: 12, display: 'inline-block' }}
+            >
+              🗓 {badge.label}
+              <span style={{ fontWeight: 400 }}>
+                {' '}· window:
+                {product.available_from ? ` from ${new Date(product.available_from).toLocaleString()}` : ''}
+                {product.available_until ? ` until ${new Date(product.available_until).toLocaleString()}` : ''}
+              </span>
+              {availabilityState(product) === 'upcoming' && !canOrderNow(product) && (
+                <div style={{ fontWeight: 600, marginTop: 4 }}>Not open for orders yet.</div>
+              )}
+              {availabilityState(product) === 'upcoming' && canOrderNow(product) && (
+                <div style={{ fontWeight: 600, marginTop: 4 }}>Pre-order: you can order now for the first harvest.</div>
+              )}
+              {availabilityState(product) === 'ended' && (
+                <div style={{ fontWeight: 600, marginTop: 4 }}>This listing is no longer available.</div>
+              )}
+            </div>
+          );
+        })()}
+
+        <BatchTrace productId={product.id} />
 
         {product.pricing_type === 'weight' ? (
           <div style={{ marginBottom: 20 }}>
@@ -1588,8 +1614,8 @@ export default function ProductDetail() {
             )}
             <button style={{ ...s.btn, position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10 }}
               onClick={handleBuy}
-              disabled={loading || qty < 1 || regionStatus === 'not_available' || (calendar.length > 0 && selectedWeek && !calendar.find(w => w.week_start === selectedWeek)?.available)}
-              aria-disabled={loading || qty < 1}
+              disabled={loading || qty < 1 || regionStatus === 'not_available' || !canOrderNow(product) || (calendar.length > 0 && selectedWeek && !calendar.find(w => w.week_start === selectedWeek)?.available)}
+              aria-disabled={loading || qty < 1 || regionStatus === 'not_available' || !canOrderNow(product)}
               aria-busy={loading}
               data-testid="buy-now-btn">
               {loading && <div className="spinner-sm" style={{ width: 16, height: 16, border: '2px solid rgba(255,255,255,0.3)', borderTopColor: '#fff', borderRadius: '50%', animation: 'spin 0.6s linear infinite' }} />}
