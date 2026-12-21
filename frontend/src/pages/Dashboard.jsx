@@ -13,6 +13,8 @@ import FlashSaleManager from '../components/dashboard/FlashSaleManager';
 import AuctionManager from '../components/dashboard/AuctionManager';
 import WaitlistAnalyticsPanel from '../components/dashboard/WaitlistAnalyticsPanel';
 import BulkPricePanel from '../components/dashboard/BulkPricePanel';
+import AvailabilityEditor from '../components/dashboard/AvailabilityEditor';
+import InventoryLedger from '../components/dashboard/InventoryLedger';
 import BulkEditPanel from '../components/dashboard/BulkEditPanel';
 import BatchAllocationPanel from '../components/dashboard/BatchAllocationPanel';
 import LowStockSettings from '../components/dashboard/LowStockSettings';
@@ -960,6 +962,12 @@ export default function Dashboard() {
 
       {/* Bulk Price Update */}
       <BulkPricePanel products={products} onUpdated={load} />
+
+      {/* Seasonal availability windows */}
+      <AvailabilityEditor products={products} onUpdated={load} />
+
+      {/* Inventory adjustment ledger */}
+      <InventoryLedger products={products} onUpdated={load} />
 
       {/* Bulk stock and status edit */}
       <BulkEditPanel products={products} onUpdated={load} />

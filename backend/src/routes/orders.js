@@ -46,6 +46,7 @@ const { checkGeoFence, checkCoordinateGeoFence } = require('../utils/geocheck');
 const { broadcastStockUpdate } = require('../utils/stockUpdates');
 const batchAllocations = require('../utils/batchAllocations');
 const { couponNowExpression } = require('../utils/couponTime');
+const { isPreorder } = require('../utils/availability');
 const { decryptUserSecretKey } = require('../utils/crypto');
 
 // XLM per kg per km
@@ -414,7 +415,8 @@ router.post('/', auth, requireEmailVerified, orderRateLimit, validate.order, asy
     const availableFrom = new Date(product.available_from).getTime();
     if (Number.isNaN(availableFrom))
       return err(res, 409, 'Product availability schedule is invalid', 'invalid_product_schedule');
-    if (availableFrom > now)
+    // A pre-order listing is orderable before its window opens.
+    if (availableFrom > now && !isPreorder(product))
       return err(res, 422, 'Product is not available yet', 'product_not_yet_available');
   }
   if (product.available_until) {
@@ -592,7 +594,7 @@ router.post('/', auth, requireEmailVerified, orderRateLimit, validate.order, asy
      WHERE id = $2
        AND quantity >= $1
        AND active = true
-       AND (available_from IS NULL OR available_from <= CURRENT_TIMESTAMP)
+       AND (available_from IS NULL OR is_preorder = true OR available_from <= CURRENT_TIMESTAMP)
        AND (available_until IS NULL OR available_until >= CURRENT_TIMESTAMP)
        AND (best_before IS NULL OR best_before >= CURRENT_DATE)
      RETURNING quantity`,

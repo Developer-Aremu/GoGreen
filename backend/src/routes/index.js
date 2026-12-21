@@ -368,6 +368,7 @@ registerRoute('/', '/auth', require('./auth'));
 const exportRoutes = require('./export');
 // Fixed /products paths must precede products.js, whose /:id handlers would swallow them (#1368)
 registerRoute('/', '/products', require('./productExtras'));
+registerRoute('/', '/products', require('./inventoryLedger'));
 registerRoute('/', '/products', require('./productBulkEdit'));
 registerRoute('/', '/products', exportRoutes.productsRouter);
 registerRoute('/', '/products/bulk', require('./bulkUpload'));
@@ -428,6 +429,7 @@ registerRoute('/', '/admin/reviews', reviewRoutes.adminRouter);
 registerRoute('/', '/products', reviewRoutes.productRouter);
 registerRoute('/', '/network', require('./network'));
 registerRoute('/', '/batches', require('./batches'));
+registerRoute('/', '/product-drafts', require('./productDrafts'));
 registerRoute('/', '/batch-allocations', require('./batchAllocations'));
 registerRoute('/', '/products', require('./productVideos'));
 registerRoute('/', '/wallet', require('./walletBudget'));
