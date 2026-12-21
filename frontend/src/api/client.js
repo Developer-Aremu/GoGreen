@@ -331,6 +331,10 @@ export const api = {
   getHarvestBatches: () => request('/batches'),
   getBatchesByFarmer: (farmerId) => request(`/batches?farmer_id=${farmerId}`),
   createHarvestBatch: (body) => request('/batches', { method: 'POST', body }),
+  setBatchQuantity: (id, quantity) => request(`/batches/${id}/quantity`, { method: 'PATCH', body: { quantity } }),
+  getBatchAllocations: (productId) => request(`/batch-allocations?product_id=${productId}`),
+  setBatchAllocation: (body) => request('/batch-allocations', { method: 'PUT', body }),
+  releaseBatchAllocation: (productId, batchId) => request(`/batch-allocations/${productId}/${batchId}`, { method: 'DELETE' }),
   restockProduct: (id, quantity) => request(`/products/${id}/restock`, { method: 'PATCH', body: { quantity } }),
   deleteProduct: (id) => request(`/products/${id}`, { method: 'DELETE' }),
   updateProduct: (id, body) => request(`/products/${id}`, { method: 'PATCH', body }),
@@ -471,6 +475,12 @@ export const api = {
   getMarketRate: () => request('/market/xlm-usdc'),
   bulkUpdatePrices: (updates, adjustment_percent) =>
     request('/products/bulk-price', { method: 'PATCH', body: { updates, adjustment_percent } }),
+
+  bulkEditListings: (body) => request('/products/bulk-edit', { method: 'POST', body }),
+  getListingHistory: (params = {}) => {
+    const qs = new URLSearchParams(params).toString();
+    return request(`/products/history${qs ? `?${qs}` : ''}`);
+  },
 
   getAnalytics: () => request('/analytics/farmer'),
   getForecast: () => request('/analytics/farmer/forecast'),
